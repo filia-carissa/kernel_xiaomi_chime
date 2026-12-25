@@ -283,7 +283,7 @@ static inline int task_has_dl_policy(struct task_struct *p)
 
 static inline bool dl_entity_is_special(struct sched_dl_entity *dl_se)
 {
-#ifdef CONFIG_CPU_FREQ_GOV_SCHEDUTIL
+#ifdef CONFIG_CPU_FREQ_DEFAULT_GOV_DAMSELETTE
 	return unlikely(dl_se->flags & SCHED_FLAG_SUGOV);
 #else
 	return false;
@@ -2716,7 +2716,7 @@ static inline unsigned long cpu_util_cfs(struct rq *rq)
 }
 #endif
 
-#ifdef CONFIG_CPU_FREQ_GOV_SCHEDUTIL
+#ifdef CONFIG_CPU_FREQ_DEFAULT_GOV_DAMSELETTE
 
 unsigned long schedutil_cpu_util(int cpu, unsigned long util_cfs,
 				 unsigned long max, enum schedutil_type type,
@@ -2737,7 +2737,7 @@ static inline unsigned long cpu_util_rt(struct rq *rq)
 	return READ_ONCE(rq->avg_rt.util_avg);
 }
 
-#else /* CONFIG_CPU_FREQ_GOV_SCHEDUTIL */
+#else /* CONFIG_CPU_FREQ_DEFAULT_GOV_DAMSELETTE */
 static inline unsigned long schedutil_cpu_util(int cpu, unsigned long util_cfs,
 				 unsigned long max, enum schedutil_type type,
 				 struct task_struct *p)
@@ -2749,7 +2749,7 @@ static inline unsigned long cpu_util_rt(struct rq *rq)
 {
 	return 0;
 }
-#endif /* CONFIG_CPU_FREQ_GOV_SCHEDUTIL */
+#endif /* CONFIG_CPU_FREQ_DEFAULT_GOV_DAMSELETTE */
 
 #ifdef CONFIG_SMP
 #ifndef CONFIG_SCHED_WALT
@@ -2963,6 +2963,10 @@ struct related_thread_group *task_related_thread_group(struct task_struct *p)
 	return rcu_dereference(p->grp);
 }
 
+#ifdef CONFIG_SCHED_WALT
+extern unsigned int sysctl_walt_rtg_cfs_boost_prio;
+extern unsigned int sysctl_walt_low_latency_task_threshold;
+
 static inline bool task_rtg_high_prio(struct task_struct *p)
 {
 	return task_in_related_thread_group(p) &&
@@ -2974,6 +2978,17 @@ static inline bool walt_low_latency_task(struct task_struct *p)
 	return p->low_latency &&
 		(task_util(p) < sysctl_walt_low_latency_task_threshold);
 }
+#else
+static inline bool task_rtg_high_prio(struct task_struct *p)
+{
+	return false;
+}
+
+static inline bool walt_low_latency_task(struct task_struct *p)
+{
+	return false;
+}
+#endif
 
 /* Is frequency of two cpus synchronized with each other? */
 static inline int same_freq_domain(int src_cpu, int dst_cpu)
@@ -3205,11 +3220,6 @@ static inline
 struct related_thread_group *task_related_thread_group(struct task_struct *p)
 {
 	return NULL;
-}
-
-static inline bool task_rtg_high_prio(struct task_struct *p)
-{
-	return false;
 }
 
 static inline u32 task_load(struct task_struct *p) { return 0; }
