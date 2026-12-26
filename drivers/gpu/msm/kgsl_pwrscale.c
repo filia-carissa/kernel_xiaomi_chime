@@ -794,7 +794,7 @@ int kgsl_pwrscale_init(struct device *dev, const char *governor)
 		data->bus.num = 0;
 
 	devfreq = devfreq_add_device(dev, &pwrscale->gpu_profile.profile,
-			"performanc", pwrscale->gpu_profile.private_data);
+			governor, pwrscale->gpu_profile.private_data);
 	if (IS_ERR(devfreq)) {
 		device->pwrscale.enabled = false;
 		return PTR_ERR(devfreq);
